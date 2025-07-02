@@ -1,0 +1,726 @@
+/* AVIR Auto Post to X Ultimate Admin Styles */
+
+#avir-twitter-x-autoposter-meta-box {
+    background-color: #e8f5fd;
+    padding: 0px;
+    border-radius: 8px;
+}
+
+/* Input fields on blue background */
+#avir-twitter-x-autoposter-meta-box input[type="text"],
+#avir-twitter-x-autoposter-meta-box textarea,
+#avir-twitter-x-autoposter-meta-box select {
+    background-color: #ffffff;
+    border: 1px solid #cfd9de;
+}
+
+#avir-twitter-x-autoposter-meta-box p {
+    margin-bottom: 15px;
+}
+
+#avir-twitter-x-autoposter-meta-box .inside {
+	padding: 2px 12px 4px 12px!important;
+}
+
+#avir-twitter-x-autoposter-meta-box label {
+	color: #0f1419;
+    display: block;
+    margin-bottom: 0px;
+    font-weight: 600;
+}
+
+#avir-twitter-x-autoposter-post-text {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 4px;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.07);
+    transition: border-color 0.2s ease;
+}
+
+#avir-twitter-x-autoposter-post-text:focus {
+    border-color: #007cba;
+    box-shadow: 0 0 0 1px #007cba;
+    outline: none;
+}
+.avir-twitter-x-autoposter-excerpt-settings {
+	display:block;
+    margin-bottom:5px!important;
+}
+
+
+#avir-twitter-x-autoposter-hashtags {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    font-size: 14px;
+    padding: 6px 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.07);
+    transition: border-color 0.2s ease;
+}
+
+#avir-twitter-x-autoposter-hashtags:focus {
+    border-color: #007cba;
+    box-shadow: 0 0 0 1px #007cba;
+    outline: none;
+}
+
+#avir-twitter-x-autoposter-hashtag-position {
+    padding: 6px 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background-color: #fff;
+    width: 100%;
+}
+
+/* Character count styling */
+#avir-twitter-x-autoposter-char-count,
+#avir-twitter-x-autoposter-length-unit {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+
+/* Character count colors with new styling */
+.avir-twitter-x-autoposter-char-count-normal {
+    color: #536471;
+    font-size: 16px;
+}
+
+.avir-twitter-x-autoposter-char-count-warning {
+    color: #fd7e14;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.avir-twitter-x-autoposter-char-count-danger {
+    color: #dc3545;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.avir-twitter-x-autoposter-char-count-success {
+    color: #28a745;
+    font-size: 16px;
+}
+/* Character count wrapper */
+.avir-twitter-x-autoposter-char-count-wrapper {
+    background-color: #ffffff;
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin-top: 8px;
+    display: inline-block;
+    border: 1px solid #cfd9de;
+}
+
+
+/* Modal styles */
+.avir-twitter-x-autoposter-modal {
+    display: none;  /* Initially hidden */
+    position: fixed;
+    z-index: 999999; /* High z-index to ensure it's on top */
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.4); 
+}
+
+.avir-twitter-x-autoposter-modal.show {
+    display: block; 
+    opacity: 1;
+    visibility: visible;
+}
+
+.avir-twitter-x-autoposter-modal-title {
+	color: #FFFFFF;
+    font-size: 1.4em;
+    font-weight: bold;
+}
+
+.avir-twitter-x-autoposter-modal-content {
+    box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2); /* Add a shadow */
+    background-color: #334;
+    margin: 5% auto;
+    padding: 14px;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 600px;
+    position: relative;
+    transform: translateY(-20px);
+    transition: transform 0.3s ease;
+}
+
+.avir-twitter-x-autoposter-modal.show .avir-twitter-x-autoposter-modal-content {
+    transform: translateY(0);
+}
+
+.avir-twitter-x-autoposter-modal-close {
+    position: absolute;
+    right: 15px;
+    top: 10px;
+    font-size: 24px;
+    font-weight: bold;
+    color: #666;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+.avir-twitter-x-autoposter-modal-close:hover {
+    color: #000;
+}
+
+/* Preview container styles */
+.avir-twitter-x-autoposter-preview-container {
+    background-color: #fff;
+    border: 1px solid #e1e8ed;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 15px 0;
+}
+
+.avir-twitter-x-autoposter-preview-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.avir-twitter-x-autoposter-preview-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    margin-right: 12px;
+}
+
+.avir-twitter-x-autoposter-preview-name {
+    display: flex;
+    flex-direction: column;
+}
+
+.avir-twitter-x-autoposter-preview-name strong {
+    font-size: 15px;
+    color: #14171a;
+}
+
+.avir-twitter-x-autoposter-preview-name span {
+    font-size: 14px;
+    color: #657786;
+}
+
+.avir-twitter-x-autoposter-preview-content {
+    font-size: 15px;
+    line-height: 1.5;
+    margin: 12px 0;
+    white-space: pre-wrap;
+    color: #14171a;
+}
+
+/* Preview image container styles */
+.avir-twitter-x-autoposter-preview-image {
+    margin-top: 12px;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: #f8f9fa;
+    max-height: 400px;
+}
+
+.avir-twitter-x-autoposter-preview-image img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    object-fit: cover;
+}
+.avir-twitter-x-autoposter-preview-image:empty {
+    display: none;
+}
+.avir-twitter-x-autoposter-preview-image.loading {
+    min-height: 200px;
+    position: relative;
+}
+
+.avir-twitter-x-autoposter-preview-image.loading:after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 30px;
+    height: 30px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #1da1f2;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: translate(-50%, -50%) rotate(0deg); }
+    100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* Preview Actions */
+.avir-twitter-x-autoposter-preview-actions {
+    margin-top: 20px;
+    text-align: right;
+}
+
+.avir-twitter-x-autoposter-preview-actions button {
+    margin-left: 10px;
+}
+
+.avir-twitter-x-autoposter-preview-actions .button {
+    padding: 6px 12px;
+}
+
+.avir-twitter-x-autoposter-preview-actions .button-primary {
+    background: #1da1f2;
+    border-color: #1da1f2;
+}
+
+.avir-twitter-x-autoposter-preview-actions .button-primary:hover {
+    background: #1a91da;
+    border-color: #1a91da;
+}
+
+/* Loading state */
+#avir_post_to_twitter:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Hashtag input validation */
+#avir-twitter-x-autoposter-hashtags.invalid {
+    border-color: #dc3545;
+    box-shadow: 0 0 0 1px #dc3545;
+}
+
+#avir-twitter-x-autoposter-hashtags.valid {
+    border-color: #28a745;
+    box-shadow: 0 0 0 1px #28a745;
+}
+
+/* Response messages */
+.avir-twitter-x-autoposter-response-success {
+    color: #155724;
+    background-color: #d4edda;
+    border: 1px solid #c3e6cb;
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin-top: 10px;
+    font-size: 13px;
+}
+
+.avir-twitter-x-autoposter-response-error {
+    color: #721c24;
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin-top: 10px;
+    font-size: 13px;
+}
+/* Animation for response messages */
+.avir-twitter-x-autoposter-response-success,
+.avir-twitter-x-autoposter-response-error {
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+/* Test connection button */
+#avir-twitter-x-autoposter-test-connection {
+    background: #007cba;
+    border-color: #007cba;
+    color: white;
+    padding: 8px 16px;
+    font-size: 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+#avir-twitter-x-autoposter-test-connection:hover {
+    background: #005a87;
+    border-color: #005a87;
+}
+
+#avir-twitter-x-autoposter-test-connection:disabled {
+    background: #6c757d;
+    border-color: #6c757d;
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+/* Prevent body scroll when modal is open */
+body.avir-twitter-x-autoposter-modal-open {
+    overflow: hidden;
+}
+
+
+/* Settings page table styles */
+.avir-twitter-x-autoposter-form-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.avir-twitter-x-autoposter-form-table th,
+.avir-twitter-x-autoposter-form-table td {
+    padding: 15px 10px;
+    vertical-align: top; /* Align content to top */
+    line-height: 1.3;
+}
+
+.avir-twitter-x-autoposter-form-table th {
+    width: 200px; /* Fixed width for labels */
+    text-align: left;
+    font-weight: 600;
+    padding-left: 0; /* Remove left padding for alignment */
+}
+
+.avir-twitter-x-autoposter-form-table td {
+    padding-left: 10px;
+}
+
+/* Description text styling */
+.avir-twitter-x-autoposter-form-table .description {
+    font-style: italic;
+    color: #666;
+    margin: 4px 0 0;
+    font-size: 13px;
+}
+
+/* Input field styling */
+.avir-twitter-x-autoposter-form-table input[type="text"],
+.avir-twitter-x-autoposter-form-table input[type="password"],
+.avir-twitter-x-autoposter-form-table input[type="number"],
+.avir-twitter-x-autoposter-form-table select {
+    min-height: 30px;
+}
+
+/* Responsive table adjustments */
+@media screen and (max-width: 782px) {
+    .avir-twitter-x-autoposter-form-table th {
+        padding-bottom: 5px;
+        width: 100%;
+    }
+    
+    .avir-twitter-x-autoposter-form-table th,
+    .avir-twitter-x-autoposter-form-table td {
+        display: block;
+        padding: 10px 0;
+    }
+    
+    .avir-twitter-x-autoposter-form-table td {
+        margin-bottom: 15px;
+    }
+}
+/* Card specific table styles */
+.avir-twitter-x-autoposter-card .avir-twitter-x-autoposter-form-table {
+    margin-top: 10px;
+}
+
+.avir-twitter-x-autoposter-card .avir-twitter-x-autoposter-form-table tr:first-child th,
+.avir-twitter-x-autoposter-card .avir-twitter-x-autoposter-form-table tr:first-child td {
+    padding-top: 0;
+}
+
+
+/* Responsive adjustments */
+@media (max-width: 782px) {
+    #avir-twitter-x-autoposter-post-text {
+        font-size: 16px; /* Prevent zoom on iOS */
+    }
+    
+    #avir-twitter-x-autoposter-hashtags {
+        font-size: 16px; /* Prevent zoom on iOS */
+    }
+    
+    .avir-twitter-x-autoposter-modal-content {
+        margin: 10% auto;
+        width: 95%;
+    }
+    
+    .avir-twitter-x-autoposter-card {
+        margin: 10px 0;
+        padding: 15px;
+    }
+    
+}
+
+/* Modal backdrop animation */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.avir-twitter-x-autoposter-modal.show {
+    animation: fadeIn 0.3s ease-out forwards;
+}
+
+.avir-twitter-x-autoposter-modal.show .avir-twitter-x-autoposter-modal-content {
+    animation: slideUp 0.3s ease-out forwards;
+}
+
+/* form-table page */
+.avir-twitter-x-autoposter-card {
+    background: #fff;
+    border: 1px solid #ccd0d4;
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 1px rgba(0,0,0,.04);
+}
+
+.avir-twitter-x-autoposter-card h2 {
+    margin-top: 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+
+.avir-twitter-x-autoposter-highlight-row {
+    background-color: #fff8e5;
+    transition: background-color 0.5s ease;
+}
+
+.avir-twitter-x-autoposter-highlight-row td,
+.avir-twitter-x-autoposter-highlight-row th {
+    border-left: 3px solid #ffb900;
+}
+.avir-twitter-x-autoposter-setup-instructions {
+    margin: 20px 0;
+    padding-left: 25px;
+}
+
+.avir-twitter-x-autoposter-setup-instructions li {
+    margin-bottom: 15px;
+}
+
+.avir-twitter-x-autoposter-setup-instructions strong {
+    color: #23282d;
+    display: block;
+    margin-bottom: 5px;
+}
+
+.avir-twitter-x-autoposter-setup-instructions ul {
+    margin-left: 20px;
+    margin-top: 5px;
+}
+
+.avir-twitter-x-autoposter-setup-instructions ul li {
+    margin-bottom: 5px;
+    list-style-type: disc;
+}
+
+/* Tweet Status Styles */
+#avir-twitter-x-toggle-post-settings {
+    display: block;
+    margin-top: 10px;
+    text-decoration: none;
+    color: #007cba; /* Link color */
+}
+.avir-twitter-x-autoposter-status-section {
+    margin: 10px 0;
+    padding: 4px;
+    background: #ffffff;
+    border-radius: 8px;
+    border: 1px solid #e1e8ed;
+}
+
+.avir-twitter-x-autoposter-status-indicator {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+	background-color: #4F6073;
+    color: #ffffff;
+}
+
+.avir-twitter-x-autoposter-status-indicator .status-hint {
+    font-size: 12px;
+    color: #666;
+	margin-top:-10px;
+    margin-left: 34px; /* 24px (icon width) + 10px gap */
+    font-style: italic;
+	color: #ffffff;
+}
+
+.avir-twitter-x-autoposter-status-indicator .status-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.avir-twitter-x-autoposter-status-indicator:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.avir-twitter-x-autoposter-status-indicator .status-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-style: normal;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.avir-twitter-x-autoposter-status-indicator.posted .status-icon {
+    background-color: #28a745;
+    color: white;
+}
+
+.avir-twitter-x-autoposter-status-indicator.not-posted .status-icon {
+    background-color: #6c757d;
+    color: white;
+}
+
+.avir-twitter-x-autoposter-status-indicator .status-text {
+    font-weight: 500;
+    font-size: 14px;
+	font-weight:bold;
+}
+
+.avir-twitter-x-autoposter-posted-status-details {
+    margin-top: 0;
+    padding-top: 0;
+}
+
+.avir-twitter-x-autoposter-posted-status-date {
+    color: #536471;
+    font-size: 13px;
+    margin: 0 0 0px 0;
+}
+
+.avir-twitter-x-autoposter-posted-status-id {
+    font-size: 13px;
+    margin: 0;
+}
+
+.avir-twitter-x-autoposter-posted-status-id code {
+    background: #f8f9fa;
+    padding: 2px 4px;
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+
+/* Status Column Styles */
+.fixed .column-avir-twitter-x-autoposter-col-status {
+    width: 60px!important;
+    padding: 8px 0 !important;
+    text-align: center;
+}
+
+.avir-twitter-x-autoposter-column-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-style: normal;
+    font-weight: bold;
+    font-size: 12px; /* Slightly smaller font */
+}
+
+.avir-twitter-x-autoposter-column-status.posted {
+    background-color: #28a745;
+    color: white;
+}
+
+.avir-twitter-x-autoposter-column-status.not-posted {
+    background-color: #6c757d;
+    color: #e9ecef;
+}
+
+.avir-twitter-x-autoposter-column-status:hover {
+    transform: scale(1.1);
+}
+
+.avir-twitter-x-autoposter-column-status.loading {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+/* Additional responsive handling */
+@media screen and (max-width: 782px) {
+    .fixed .column-avir-twitter-x-autoposter-col-status {
+        display: none; /* Hide on mobile by default */
+    }
+    
+    .wp-list-table tr:not(.inline-edit-row):not(.no-items) td.column-avir-twitter-x-autoposter-col-status:not(.hidden) {
+        display: table-cell !important; /* Force display if shown */
+        width: 35px !important;
+        padding: 4px 0 !important;
+    }
+}
+
+/* Response Notice */
+.avir-twitter-x-autoposter-publish-first-notice {
+    margin: 10px 0;
+    padding: 10px 12px;
+    background-color: #FFEDD3;
+    border-left: 4px solid #646970;
+    color: #3c434a;
+}
+
+.avir-twitter-x-autoposter-publish-first-notice p {
+    margin: 0.5em 0;
+    padding: 0;
+}
+
+.avir-twitter-x-autoposter-publish-first-notice strong {
+    font-weight: 600;
+}
+
+
+/* API credentials notice */
+.avir-twitter-x-autoposter-setup-instructions {
+    margin: 20px 0;
+    padding-left: 25px;
+}
+
+.avir-twitter-x-autoposter-setup-instructions li {
+    margin-bottom: 15px;
+}
+
+.avir-twitter-x-autoposter-setup-instructions strong {
+    color: #23282d;
+    display: block;
+    margin-bottom: 5px;
+}
+
+.avir-twitter-x-autoposter-setup-instructions ul {
+    margin-left: 20px;
+    margin-top: 5px;
+}
+
+.avir-twitter-x-autoposter-setup-instructions ul li {
+    margin-bottom: 5px;
+    list-style-type: disc;
+}
