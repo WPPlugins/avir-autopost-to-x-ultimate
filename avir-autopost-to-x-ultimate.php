@@ -2,7 +2,7 @@
 /**
  * Plugin Name: AVIR Auto Post to X Ultimate
  * Description: Advanced auto posting to X (formerly Twitter) with custom text, media
- * Version: 1.3.4
+ * Version: 1.3.5
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: Avir Media

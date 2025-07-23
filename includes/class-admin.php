@@ -32,7 +32,7 @@ class Avir_AutoPost_X_Admin {
                 'max_characters' => 280,
                 'read_more_text' => 'Read more at',
                 'link_same_line' => 'no',
-                'link_prefix' => '👉',
+                'link_prefix' => 'ðŸ‘‰',
                 'strip_headers' => 'yes',
                 'textarea_height' => 248,
                 'suggested_excerpt_lengths' => [
@@ -81,20 +81,22 @@ class Avir_AutoPost_X_Admin {
 	
 	public function add_status_column($columns) {
 		$columns['avir-twitter-x-autoposter-col-status'] = '<span class="status-icon" title="' . 
-			esc_attr__('Posted to X/Twitter', 'avir-autopost-to-x-ultimate') . '">𝕏</span>';
+			esc_attr__('Posted to X/Twitter', 'avir-autopost-to-x-ultimate') . '">ð•</span>';
 		return $columns;
 	}
 
 	public function display_status_column($column, $post_id) {
 		if ($column === 'avir-twitter-x-autoposter-col-status') {
 			$posted = get_post_meta($post_id, '_avir_x_post_status', true) === 'posted';
+			$post_count = (int)get_post_meta($post_id, '_avir_x_post_count', true);
 			$nonce = wp_create_nonce('avir_twitter_x_toggle_status_' . $post_id);
 
 			echo '<span class="avir-twitter-x-autoposter-column-status ' . ($posted ? 'posted' : 'not-posted') . '" ' .
 				 'data-post-id="' . esc_attr($post_id) . '" ' .
+				 'data-count="' . esc_attr($post_count) . '" ' .
 				 'data-nonce="' . esc_attr($nonce) . '" ' .
-				 'title="' . esc_attr($posted ? __('Posted', 'avir-autopost-to-x-ultimate') : __('Not Posted', 'avir-autopost-to-x-ultimate')) . '">' .
-				 '𝕏</span>';
+				 'title="' . esc_attr($posted ? sprintf(__('Posted %d times', 'avir-autopost-to-x-ultimate'), $post_count) : __('Not Posted', 'avir-autopost-to-x-ultimate')) . '">' .
+				 '𝕏' . ($post_count > 0 ? '<span class="post-count">' . esc_html($post_count) . '</span>' : '') . '</span>';
 		}
 	}
 
@@ -116,27 +118,48 @@ class Avir_AutoPost_X_Admin {
 	}
 	
 	public function handle_toggle_status() {
-		// Verify nonce
-		if (!check_ajax_referer('avir_twitter_x_toggle_status', 'nonce', false)) {
+		// Get post ID early to check permissions
+		$post_id = isset($_POST['post_id']) ? intval($_POST['post_id']) : 0;
+
+		// Verify nonce with post ID included in the action
+		if (!check_ajax_referer('avir_twitter_x_toggle_status_' . $post_id, 'nonce', false)) {
 			wp_send_json_error(__('Invalid nonce', 'avir-autopost-to-x-ultimate'));
 			return;
 		}
 
 		// Check user capabilities
-		if (!current_user_can('edit_post', (sanitize_text_field(wp_unslash($_POST['post_id'] ?? NULL))))) {
+		if (!current_user_can('edit_post', $post_id)) {
 			wp_send_json_error(__('Permission denied', 'avir-autopost-to-x-ultimate'));
 			return;
 		}
 
-		$post_id = intval($_POST['post_id'] ?? 0);
 		$current_status = get_post_meta($post_id, '_avir_x_post_status', true);
 		$new_status = ($current_status === 'posted') ? 'not_posted' : 'posted';
 
-		update_post_meta($post_id, '_avir_x_post_status', $new_status);
+		// Update post count
+		$post_count = (int)get_post_meta($post_id, '_avir_x_post_count', true);
 
-		wp_send_json_success(['status' => $new_status]);
-	}
-	
+		if ($new_status === 'posted') {
+			// If manually setting to posted, set count to 1 if it was 0
+			if ($post_count === 0) {
+				$post_count = 1;
+			}
+		} else {
+			// If setting to not posted, reset count to 0
+			$post_count = 0;
+		}
+
+		update_post_meta($post_id, '_avir_x_post_status', $new_status);
+		update_post_meta($post_id, '_avir_x_post_count', $post_count);
+
+		wp_send_json_success([
+			'status' => $new_status,
+			'count' => $post_count
+		]);
+}
+
+
+
 	
 	public function add_meta_box() {
 		// Get supported post types from settings
@@ -158,7 +181,7 @@ class Avir_AutoPost_X_Admin {
 		}
 	}
 
-	
+
 	public function handle_tweet_status_update() {
 		// Verify nonce first
 		if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'avir_twitter_x_autoposter_nonce')) {
@@ -176,26 +199,34 @@ class Avir_AutoPost_X_Admin {
 
 		$status = isset($_POST['status']) ? sanitize_text_field(wp_unslash($_POST['status'])) : '';
 
-		if (!current_user_can('edit_post', $post_id)) {
-			wp_send_json_error(__('Permission denied', 'avir-autopost-to-x-ultimate'));
-		}
-
 		update_post_meta($post_id, '_avir_x_post_status', $status);
 
+		// Update post count
+		$post_count = (int)get_post_meta($post_id, '_avir_x_post_count', true);
 		if ($status === 'posted') {
+			// If manually setting to posted, set count to 1 if it was 0
+			if ($post_count === 0) {
+				$post_count = 1;
+			}
 			update_post_meta($post_id, '_avir_x_post_date', current_time('mysql'));
 		} else {
+			// If setting to not posted, reset count to 0
+			$post_count = 0;
 			delete_post_meta($post_id, '_avir_x_post_id');
 			delete_post_meta($post_id, '_avir_x_post_date');
 		}
+		update_post_meta($post_id, '_avir_x_post_count', $post_count);
 
 		wp_send_json_success([
 			'message' => __('Status updated successfully', 'avir-autopost-to-x-ultimate'),
 			'status' => $status,
+			'count' => $post_count,
 			'date' => current_time('mysql')
 		]);
-	}
+}
 
+
+	
     
 	public function meta_box_callback($post) {
 		wp_nonce_field('avir_twitter_x_autoposter_nonce', 'avir_twitter_x_autoposter_nonce');
@@ -296,15 +327,23 @@ class Avir_AutoPost_X_Admin {
                 </div>
             <?php endif; ?>
 			<?php if ($is_published): ?>
+				<?php 
+				// Get post count
+				$post_count = (int)get_post_meta($post->ID, '_avir_x_post_count', true);
+				if ($status_text and !$post_count) {
+					$post_count_text = $status_text;
+				} else {
+					$post_count_text = $post_count > 0 ? sprintf(__('Posted %d times', 'avir-autopost-to-x-ultimate'), $post_count) : __('Not Posted', 'avir-autopost-to-x-ultimate');
+				}
+				?>
 				<div id="avir-twitter-x-autoposter-status-section" class="avir-twitter-x-autoposter-status-section">
-					<div class="avir-twitter-x-autoposter-status-indicator <?php echo esc_html($status_class); ?>" data-status="<?php echo esc_html($tweet_status); ?>">
+					<div class="avir-twitter-x-autoposter-status-indicator <?php echo esc_html($status_class); ?>" data-status="<?php echo esc_html($tweet_status); ?>" data-count="<?php echo esc_attr($post_count); ?>">
 						<div class="status-row">
 							<span class="status-icon"></span>
-							<span class="status-text"><?php echo esc_html($status_text); ?></span>
+							<span class="status-text"><?php echo esc_html($post_count_text); ?></span>
 						</div>
 						<small class="status-hint"><?php esc_html_e('(click to change status)', 'avir-autopost-to-x-ultimate'); ?></small>
 					</div>
-
 					<div id="tweet_details" class="avir-twitter-x-autoposter-posted-status-details" <?php echo esc_html($tweet_status) !== 'posted' ? 'style="display:none;"' : ''; ?>>
 						<?php if ($tweet_date): ?>
 							<div class="avir-twitter-x-autoposter-posted-status-date">
@@ -340,6 +379,14 @@ class Avir_AutoPost_X_Admin {
 						</span>
 						<textarea id="avir-twitter-x-autoposter-post-text" 
 							name="avir-twitter-x-autoposter-post-text" rows="12" style="width: 100%; height: <?php echo esc_attr($textarea_height); ?>px; resize: vertical;" data-char-limit="<?php echo esc_attr($char_limit); ?>" placeholder="<?php esc_html_e('Enter your X-post text...', 'avir-autopost-to-x-ultimate'); ?>"><?php echo esc_textarea($default_text); ?></textarea>
+						<div class="avir-twitter-x-autoposter-editor-actions">
+							<button type="button" id="avir-copy-post-text" class="button button-secondary">
+								<span class="dashicons dashicons-clipboard"></span> <?php esc_html_e('Copy', 'avir-autopost-to-x-ultimate'); ?>
+							</button>
+							<button type="button" id="avir-save-draft" class="button button-secondary">
+								<span class="dashicons dashicons-saved"></span> <?php esc_html_e('Save Draft', 'avir-autopost-to-x-ultimate'); ?>
+							</button>
+						</div>
 						<div class="avir-twitter-x-autoposter-char-count-wrapper">
 							<span id="avir-twitter-x-autoposter-char-count">0</span>/<?php echo esc_html($char_limit); ?> <?php esc_html_e('characters', 'avir-autopost-to-x-ultimate'); ?>
 							(<a href="<?php echo esc_html(admin_url('options-general.php?page=avir-twitter-x-autoposter#twitter_char_limit')); ?>" 
@@ -402,7 +449,7 @@ class Avir_AutoPost_X_Admin {
 		<!-- Preview Modal -->
 		<div id="avir-twitter-x-autoposter-preview-modal" class="avir-twitter-x-autoposter-modal">
 			<div class="avir-twitter-x-autoposter-modal-content">
-				<span class="avir-twitter-x-autoposter-modal-close">×</span>
+				<span class="avir-twitter-x-autoposter-modal-close">Ã—</span>
 				<span class="avir-twitter-x-autoposter-modal-title"><?php esc_html_e('Preview Post', 'avir-autopost-to-x-ultimate'); ?></span>
 				<div class="avir-twitter-x-autoposter-preview-container">
 					<div class="avir-twitter-x-autoposter-preview-header">
@@ -615,15 +662,40 @@ class Avir_AutoPost_X_Admin {
 		update_post_meta($post_id, '_avir_x_post_date', current_time('mysql'));
 
 		// TESTING MODE: Skip actual API call but save the data
-		if (1==1) {
+		if (1==2) {
 			wp_send_json_success(__('TEST MODE: Post saved successfully (not sent to X/Twitter)', 'avir-autopost-to-x-ultimate'));
+		
+		// Save post DRAFT meta data
+		} elseif (isset($_POST['save_draft']) && $_POST['save_draft'] === 'true') {
+			update_post_meta($post_id, '_avir_x_custom_excerpt', $raw_post_text);
+			update_post_meta($post_id, '_avir_x_hashtags', sanitize_text_field(wp_unslash($_POST['hashtags'])));
+			update_post_meta($post_id, '_avir_x_hashtag_position', sanitize_text_field(wp_unslash($_POST['hashtag_position'])));
+			
+			if (1==2) {
+				$post_count = (int)get_post_meta($post_id, '_avir_x_post_count', true);
+				$post_count++;
+				update_post_meta($post_id, '_avir_x_post_count', $post_count);
+			}
+			wp_send_json_success(__('<b>Draft saved successfully</b> (not sent to X/Twitter)', 'avir-autopost-to-x-ultimate'));
+		
+			return;
 		
 		} else {
 			try {
 				$api = new Avir_AutoPost_X_API();
 				$result = $api->post_to_twitter_x($post_x_text, $post_id, $include_image);
 				if ($result) {
-					wp_send_json_success(__('Tweet posted successfully!', 'avir-autopost-to-x-ultimate'));
+					
+					// Increment post count
+					$post_count = (int)get_post_meta($post_id, '_avir_x_post_count', true);
+					$post_count++;
+					update_post_meta($post_id, '_avir_x_post_count', $post_count);
+
+					wp_send_json_success([
+						'message' => __('Tweet posted successfully!', 'avir-autopost-to-x-ultimate'),
+						'count' => $post_count
+					]);
+					
 				} else {
 					wp_send_json_error(__('Failed to post tweet', 'avir-autopost-to-x-ultimate'));
 				}

@@ -648,6 +648,28 @@ body.avir-twitter-x-autoposter-modal-open {
     font-size: 12px; /* Slightly smaller font */
 }
 
+/* Post count badge */
+.avir-twitter-x-autoposter-column-status .post-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background-color: #e74c3c;
+    color: white;
+    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+.avir-twitter-x-autoposter-column-status {
+    position: relative;
+}
+
+
 .avir-twitter-x-autoposter-column-status.posted {
     background-color: #28a745;
     color: white;
@@ -723,4 +745,35 @@ body.avir-twitter-x-autoposter-modal-open {
 .avir-twitter-x-autoposter-setup-instructions ul li {
     margin-bottom: 5px;
     list-style-type: disc;
+}
+
+/* SAVE & DRAFT buttons style */
+.avir-twitter-x-autoposter-editor-actions {
+    margin-top: -16px;
+    margin-bottom: 0px;
+    display: flex;
+	justify-content: flex-end;
+    gap: 8px;
+}
+
+.avir-twitter-x-autoposter-editor-actions .button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.avir-twitter-x-autoposter-editor-actions .dashicons {
+    font-size: 16px;
+    height: 16px;
+    width: 16px;
+    line-height: 1;
+}
+
+.dashicons.spinning {
+    animation: spin 2s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
 }

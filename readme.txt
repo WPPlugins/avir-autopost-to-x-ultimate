@@ -4,7 +4,7 @@ Author: Avir Media
 Tags: autoposting to x, x auto post, social media automation, social media auto post, auto x post
 Requires at least: 5.8
 Tested up to: 6.8
-Stable tag: 1.3.4
+Stable tag: 1.3.5
 License: GPL v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,7 +63,7 @@ AVIR Auto Post to X Ultimate is a powerful WordPress plugin that enables posting
   * Excerpt length
   * Text area height
   * Link formatting
-  * Status column display
+  * Status column display with re-posts count
 
 = User Interface =
 
@@ -156,6 +156,18 @@ The plugin provides:
 * Status column in the posts list
 
 == Changelog ==
+
+= 1.3.5 =
+* Added option to copy editor contents into clipboard
+* Added option to save editor DRAFT without posting to X
+* Added a post counter displaying how many times each post has been published
+* Repost count is now visible on the post list and editor status panels
+
+= 1.3.4 =
+* WordPress 6.8.2 compliance update
+
+= 1.3.3 =
+* Various interface tweaks
 
 = 1.3.2 =
 * Various feature enhancements

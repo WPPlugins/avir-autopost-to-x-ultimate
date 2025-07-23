@@ -58,6 +58,7 @@ $meta_keys = array(
     '_avir_x_hashtags',
     '_avir_x_hashtag_position',
     '_avir_x_custom_excerpt',
+    '_avir_x_post_count',
 );
 
 foreach ($meta_keys as $meta_key) {

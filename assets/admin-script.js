@@ -79,7 +79,7 @@ var avirAutoPostXAutoPoster = {
 					action: 'avir_twitter_post',
 					post_id: postId,
 					post_x_text: finalText,
-					raw_post_text: jQuery('#avir-twitter-x-autoposter-post-text').val(), // Add this line
+					raw_post_text: jQuery('#avir-twitter-x-autoposter-post-text').val(),
 					include_image: jQuery('#avir_include_featured_image').is(':checked'),
 					nonce: jQuery('#avir_twitter_x_autoposter_nonce').val()
 				},
@@ -131,12 +131,14 @@ var avirAutoPostXAutoPoster = {
 						indicator
 							.removeClass('posted not-posted')
 							.addClass(newStatus === 'posted' ? 'posted' : 'not-posted')
-							.data('status', newStatus);
+							.data('status', newStatus)
+							.data('count', response.data.count);
 
 						// Update status text
-						indicator.find('.status-text').text(
-							newStatus === 'posted' ? 'Posted' : 'Not Posted'
-						);
+						var statusText = newStatus === 'posted' ? 
+							'Posted ' + response.data.count + ' times' : 
+							'Not Posted';
+						indicator.find('.status-text').text(statusText);
 
 						// Show/hide details
 						jQuery('#tweet_details').toggle(newStatus === 'posted');
@@ -153,7 +155,9 @@ var avirAutoPostXAutoPoster = {
 					indicator.css('opacity', '1');
 				}
 			});
-		});
+});
+
+		
 		jQuery('#avir-twitter-x-toggle-post-settings').on('click', function(e) {
 			e.preventDefault();
 			jQuery('#avir-twitter-x-autoposter-post-settings').toggle();
@@ -161,6 +165,76 @@ var avirAutoPostXAutoPoster = {
 				jQuery('#avir-twitter-x-autoposter-post-settings').is(':visible') ? 'Hide Post Settings' : '+ Create Post'
 			);
 		});
+		
+		// Copy button functionality
+		jQuery('#avir-copy-post-text').on('click', function() {
+			var textarea = document.getElementById('avir-twitter-x-autoposter-post-text');
+			textarea.select();
+			document.execCommand('copy');
+
+			// Show temporary success message
+			var button = jQuery(this);
+			var originalText = button.html();
+			button.html('<span class="dashicons dashicons-yes"></span> Copied!');
+			setTimeout(function() {
+				button.html(originalText);
+			}, 2000);
+		});
+
+		// Save Draft button functionality
+		jQuery('#avir-save-draft').on('click', function() {
+			var self = avirAutoPostXAutoPoster;
+			var button = jQuery(this);
+			var originalText = button.html();
+			var responseDiv = jQuery('#avir_twitter_response');
+			var postId = self.getPostIdFromUrl();
+
+			// Get the raw post text (without hashtags)
+			var rawPostText = jQuery('#avir-twitter-x-autoposter-post-text').val();
+
+			// Disable button and show loading state
+			button.prop('disabled', true).html('<span class="dashicons dashicons-update spinning"></span> Saving...');
+			responseDiv.html('');
+
+			// Make the AJAX request
+			jQuery.ajax({
+				url: avirAutoPostXAjax.ajaxurl,
+				type: 'POST',
+				data: {
+					action: 'avir_twitter_post',
+					post_id: postId,
+					post_x_text: rawPostText,
+					raw_post_text: rawPostText,
+					hashtags: jQuery('#avir-twitter-x-autoposter-hashtags').val(),
+					hashtag_position: jQuery('#avir-twitter-x-autoposter-hashtag-position').val(),
+					save_draft: 'true',
+					nonce: jQuery('#avir_twitter_x_autoposter_nonce').val()
+				},
+				success: function(response) {
+					if (response.success) {
+						// Show success message
+						responseDiv.html('<div class="avir-twitter-x-autoposter-response-success">' + 
+							response.data + '</div>');
+					} else {
+						// Show error message
+						responseDiv.html('<div class="avir-twitter-x-autoposter-response-error">' + 
+							(response.data || 'Error saving draft') + '</div>');
+					}
+				},
+				error: function(xhr, status, error) {
+					// Show network error
+					responseDiv.html('<div class="avir-twitter-x-autoposter-response-error">' + 
+						avirAutoPostXAjax.strings.network_error + '</div>');
+					console.error('AJAX Error:', status, error);
+				},
+				complete: function() {
+					// Reset button state
+					button.prop('disabled', false).html(originalText);
+				}
+			});
+		});		
+		
+		
 		
     },
 
@@ -239,9 +313,19 @@ var avirAutoPostXAutoPoster = {
 	},
 
 	
-    countCharacters: function(text) {
-        return Array.from(text).length;
-    },
+	countCharacters: function(text) {
+		// Check if text is defined and is a string
+		if (text === undefined || text === null) {
+			return 0;
+		}
+
+		// Convert to string if it's not already
+		if (typeof text !== 'string') {
+			text = String(text);
+		}
+
+		return Array.from(text).length;
+	},
 
     getFinalText: function(tweetText, hashtags, hashtagPosition) {
         var finalText = tweetText;
@@ -368,7 +452,14 @@ var avirAutoPostXAutoPoster = {
 					// Update status section
 					jQuery('#avir_tweet_status').val('posted');
 					jQuery('#tweet_details').show();
-
+					
+					// Update post count if available
+					if (response.data.count) {
+						var statusIndicator = jQuery('.avir-twitter-x-autoposter-status-indicator');
+						statusIndicator.data('count', response.data.count);
+						statusIndicator.find('.status-text').text('Posted ' + response.data.count + ' times');
+					}
+					
 					// Update post date
 					jQuery('.avir-twitter-x-autoposter-posted-status-date').text(
 						'Posted: just now'
@@ -406,42 +497,7 @@ var AvirTextUtils = {};
 
 // Status Column Click Handler
 jQuery(document).ready(function($) {
-	
-	// Status column click handler
-    $(document).on('click', '.avir-twitter-x-autoposter-column-status', function(e) {
-        e.preventDefault();
-        var $status = $(this);
-        var postId = $status.data('post-id');
-
-        if ($status.hasClass('loading')) {
-            return;
-        }
-
-        $status.addClass('loading');
-
-        $.ajax({
-            url: avirAutoPostXAjax.ajaxurl,
-            type: 'POST',
-            data: {
-                action: 'avir_twitter_x_toggle_status', // Correct action name
-                post_id: postId,
-                nonce: avirAutoPostXAjax.nonce, // Use passed nonce
-                status: $status.hasClass('posted') ? 'not_posted' : 'posted'
-            },
-            success: function(response) {
-                if (response.success) {
-                    $status.toggleClass('posted not-posted')
-                           .attr('title', response.data.status === 'posted' ? 'Posted' : 'Not Posted'); // Use returned status
-                } else {
-                    alert(response.data); // Alert error message
-                }
-            },
-            complete: function() {
-                $status.removeClass('loading');
-            }
-        });
-    });
-	
+    // Status column click handler - SINGLE CONSOLIDATED HANDLER
     $(document).on('click', '.avir-twitter-x-autoposter-column-status', function(e) {
         e.preventDefault();
         var $status = $(this);
@@ -458,18 +514,42 @@ jQuery(document).ready(function($) {
             url: avirAutoPostXAjax.ajaxurl,
             type: 'POST',
             data: {
-                action: 'avir_update_tweet_status',
+                action: 'avir_twitter_x_toggle_status',
                 post_id: postId,
                 nonce: nonce,
                 status: $status.hasClass('posted') ? 'not_posted' : 'posted'
             },
             success: function(response) {
                 if (response.success) {
-                    $status
-                        .toggleClass('posted not-posted')
-                        .attr('title', $status.hasClass('posted') ? 
-                            'Posted' : 'Not Posted');
+                    $status.toggleClass('posted not-posted');
+                    
+                    // Update count data attribute
+                    $status.data('count', response.data.count);
+                    
+                    // Update title with count information
+                    var title = $status.hasClass('posted') ? 
+                        'Posted ' + response.data.count + ' times' : 
+                        'Not Posted';
+                    $status.attr('title', title);
+                    
+                    // Update count badge
+                    if (response.data.count > 0) {
+                        if ($status.find('.post-count').length) {
+                            $status.find('.post-count').text(response.data.count);
+                        } else {
+                            $status.append('<span class="post-count">' + response.data.count + '</span>');
+                        }
+                    } else {
+                        $status.find('.post-count').remove();
+                    }
+                } else {
+                    console.error('Error updating status:', response.data);
+                    alert(response.data || 'Error updating status');
                 }
+            },
+            error: function(xhr, status, error) {
+                console.error('AJAX Error:', status, error);
+                $status.removeClass('loading');
             },
             complete: function() {
                 $status.removeClass('loading');
@@ -477,6 +557,7 @@ jQuery(document).ready(function($) {
         });
     });
 });
+
 
 
 
