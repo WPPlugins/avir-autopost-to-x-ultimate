@@ -2,7 +2,7 @@
 /**
  * Plugin Name: AVIR Auto Post to X Ultimate
  * Description: Advanced auto posting to X (formerly Twitter) with custom text, media
- * Version: 1.3.4
+ * Version: 1.3.7
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: Avir Media
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AVIR_AUTOPOST_X_VERSION', '1.3.4');
+define('AVIR_AUTOPOST_X_VERSION', '1.3.7');
 define('AVIR_AUTOPOST_X_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AVIR_AUTOPOST_X_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AVIR_AUTOPOST_X_PLUGIN_FILE', __FILE__);
@@ -58,11 +58,11 @@ class Avir_AutoPost_X_AutoPoster {
                 'chars' => 280
             ],
             'standard' => [
-                'words' => 70,
-                'chars' => 400
+                'words' => 600,
+                'chars' => 4000
             ],
             'premium' => [
-                'words' => 4386,
+                'words' => 4000,
                 'chars' => 25000
             ]
         ]

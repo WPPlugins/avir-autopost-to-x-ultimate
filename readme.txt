@@ -4,7 +4,7 @@ Author: Avir Media
 Tags: autoposting to x, x auto post, social media automation, social media auto post, auto x post
 Requires at least: 5.8
 Tested up to: 6.8
-Stable tag: 1.3.5
+Stable tag: 1.3.7
 License: GPL v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -156,6 +156,15 @@ The plugin provides:
 * Status column in the posts list
 
 == Changelog ==
+
+= 1.3.7 =
+* Repository update
+
+= 1.3.6 =
+* Provisional code tweaks
+* Fixed invalid post column display icon definition
+* Fixed SAVE DRAFT issue that flagged post as posted
+* Updated X.com post size definitions
 
 = 1.3.5 =
 * Added option to copy editor contents into clipboard
