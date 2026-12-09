@@ -14,6 +14,10 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 // Remove all plugin options
 $options_to_delete = array(
     // API Settings
+    'avir_twitter_x_publishing_mode',
+    'avir_twitter_x_auth_method',
+    'avir_twitter_x_oauth2',
+    'avir_twitter_x_oauth2_lock',
     'avir_twitter_x_api_key',
     'avir_twitter_x_api_key_secret',
     'avir_twitter_x_access_token',
@@ -58,6 +62,7 @@ $meta_keys = array(
     '_avir_x_hashtags',
     '_avir_x_hashtag_position',
     '_avir_x_custom_excerpt',
+    '_avir_x_post_format',
     '_avir_x_post_count',
 );
 

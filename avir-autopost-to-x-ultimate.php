@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: AVIR Auto Post to X Ultimate
- * Description: Advanced auto posting to X (formerly Twitter) with custom text, media
- * Version: 1.3.7
+ * Description: Share WordPress posts to X (Twitter) for free without API keys, or publish via the X API with your own developer app.
+ * Version: 1.4.6
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: Avir Media
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AVIR_AUTOPOST_X_VERSION', '1.3.7');
+define('AVIR_AUTOPOST_X_VERSION', '1.4.6');
 define('AVIR_AUTOPOST_X_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AVIR_AUTOPOST_X_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AVIR_AUTOPOST_X_PLUGIN_FILE', __FILE__);
@@ -99,6 +99,8 @@ class Avir_AutoPost_X_AutoPoster {
         require_once AVIR_AUTOPOST_X_PLUGIN_DIR . 'includes/class-admin.php';
         require_once AVIR_AUTOPOST_X_PLUGIN_DIR . 'includes/class-settings.php';
         require_once AVIR_AUTOPOST_X_PLUGIN_DIR . 'includes/class-api.php';
+        require_once AVIR_AUTOPOST_X_PLUGIN_DIR . 'includes/class-oauth2.php';
+        if (is_admin()) { Avir_AutoPost_X_OAuth2::register(); }
     }
     
     public function add_settings_link($links) {
@@ -108,7 +110,12 @@ class Avir_AutoPost_X_AutoPoster {
 		return $links;
 	}
 	
+    public static function get_publishing_mode() {
+        return get_option('avir_twitter_x_publishing_mode', 'manual') === 'api' ? 'api' : 'manual';
+    }
+
 	public static function are_api_credentials_set() {
+        if (Avir_AutoPost_X_OAuth2::method() === 'oauth2') { return Avir_AutoPost_X_OAuth2::ready(); }
 		// Trim the values to ensure spaces aren't considered valid
 		$api_key = trim(get_option('avir_twitter_x_api_key', ''));
 		$api_key_secret = trim(get_option('avir_twitter_x_api_key_secret', ''));
@@ -143,6 +150,7 @@ function avir_autopost_x_activate() {
     $defaults = (new Avir_AutoPost_X_AutoPoster())->get_defaults();
 
     // API Settings
+    add_option('avir_twitter_x_publishing_mode', 'manual');
     add_option('avir_twitter_x_api_key', '');
     add_option('avir_twitter_x_api_key_secret', '');
     add_option('avir_twitter_x_access_token', '');

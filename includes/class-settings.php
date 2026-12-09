@@ -31,7 +31,7 @@ class Avir_AutoPost_X_Settings {
         $screen = get_current_screen();
         
         // Show notice on plugin settings page and posts/pages
-        if (!Avir_AutoPost_X_AutoPoster::are_api_credentials_set() &&
+        if (Avir_AutoPost_X_AutoPoster::get_publishing_mode() === 'api' && !Avir_AutoPost_X_AutoPoster::are_api_credentials_set() &&
             ($screen->id === 'settings_page_avir-twitter-x-autoposter' || 
              in_array($screen->id, ['post', 'page', 'edit-post', 'edit-page']))) {
             
@@ -71,7 +71,10 @@ class Avir_AutoPost_X_Settings {
 		$validation_errors = array();
 		$settings_updated = false;
 		
-		// Required API Settings validation
+        $mode = isset($_POST['avir_twitter_x_publishing_mode']) && $_POST['avir_twitter_x_publishing_mode'] === 'api' ? 'api' : 'manual';
+        $auth_method = isset($_POST['avir_twitter_x_auth_method']) && in_array($_POST['avir_twitter_x_auth_method'], array('oauth1','oauth2'), true) ? $_POST['avir_twitter_x_auth_method'] : Avir_AutoPost_X_OAuth2::method();
+
+		// API credentials are required only in API mode.
 		$required_fields = array(
 			'avir_twitter_x_api_key' => __('API Key is required', 'avir-autopost-to-x-ultimate'),
 			'avir_twitter_x_api_key_secret' => __('API Key Secret is required', 'avir-autopost-to-x-ultimate'),
@@ -81,7 +84,7 @@ class Avir_AutoPost_X_Settings {
 
 		// Validate required fields
 		foreach ($required_fields as $field => $message) {
-			if (empty($_POST[$field])) {
+			if ($mode === 'api' && $auth_method === 'oauth1' && (!isset($_POST[$field]) || !is_string($_POST[$field]) || trim(wp_unslash($_POST[$field])) === '')) {
 				$validation_errors[$field] = $message;
 			}
 		}
@@ -113,6 +116,18 @@ class Avir_AutoPost_X_Settings {
 			set_transient('avir_twitter_x_settings_errors', $validation_errors, 30);
 			return false;
 		}
+
+        if (isset($_POST['avir_oauth2_client_id'], $_POST['avir_oauth2_client_secret']) && is_string($_POST['avir_oauth2_client_id']) && is_string($_POST['avir_oauth2_client_secret'])) {
+            try {
+                Avir_AutoPost_X_OAuth2::save_client(trim(wp_unslash($_POST['avir_oauth2_client_id'])), trim(wp_unslash($_POST['avir_oauth2_client_secret'])));
+            } catch (Exception $e) {
+                set_transient('avir_twitter_x_settings_errors', array($e->getMessage()), 30);
+                return false;
+            }
+        }
+        update_option('avir_twitter_x_auth_method', $auth_method, false);
+        update_option('avir_twitter_x_publishing_mode', $mode);
+        $settings_updated = true;
 
 		// Save API Settings
 		$api_settings = array(
@@ -214,7 +229,28 @@ class Avir_AutoPost_X_Settings {
 
 	
 	
-	public function admin_page() {
+    private function render_tabs($guide = false) {
+        $base = admin_url('options-general.php?page=avir-twitter-x-autoposter');
+        ?>
+        <nav class="nav-tab-wrapper" aria-label="<?php esc_attr_e('Plugin navigation', 'avir-autopost-to-x-ultimate'); ?>">
+            <a class="nav-tab<?php echo $guide ? '' : ' nav-tab-active'; ?>" <?php if (!$guide) echo 'aria-current="page"'; ?> href="<?php echo esc_url($base); ?>"><?php esc_html_e('Settings', 'avir-autopost-to-x-ultimate'); ?></a>
+            <a class="nav-tab<?php echo $guide ? ' nav-tab-active' : ''; ?>" <?php if ($guide) echo 'aria-current="page"'; ?> href="<?php echo esc_url(add_query_arg('tab', 'guide', $base)); ?>"><?php esc_html_e('Setup & User Guide', 'avir-autopost-to-x-ultimate'); ?></a>
+        </nav>
+        <?php
+    }
+
+    public function admin_page() {
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+        // The guide is read-only and never enters the settings-save path.
+        if (isset($_GET['tab']) && is_string($_GET['tab']) && sanitize_key(wp_unslash($_GET['tab'])) === 'guide') {
+            echo '<div class="wrap"><h1>' . esc_html__('AVIR Auto Post to X Ultimate', 'avir-autopost-to-x-ultimate') . '</h1>';
+            $this->render_tabs(true);
+            require AVIR_AUTOPOST_X_PLUGIN_DIR . 'documentation/user-guide.php';
+            echo '</div>';
+            return;
+        }
 		// Handle form submission first
 		if (isset($_POST['submit']) && isset($_POST['avir_twitter_x_settings_nonce'])) {
 			if ($this->save_settings()) {
@@ -230,39 +266,42 @@ class Avir_AutoPost_X_Settings {
 			}
 		}
 
+        Avir_AutoPost_X_OAuth2::notice();
 		// Get defaults from main plugin
 		$defaults = $this->main_plugin->get_defaults();
 
 		// Check for validation errors
 		$validation_errors = get_transient('avir_twitter_x_settings_errors');
 		delete_transient('avir_twitter_x_settings_errors');
+        if (is_array($validation_errors) && $validation_errors) {
+            echo '<div class="notice notice-error"><ul>';
+            foreach ($validation_errors as $error) {
+                echo '<li>' . esc_html($error) . '</li>';
+            }
+            echo '</ul></div>';
+        }
 
 		// Check for success message
 		$settings_updated = get_transient('avir_twitter_x_settings_updated');
 		delete_transient('avir_twitter_x_settings_updated');
 
 		// Only show the API credentials notice if they're not set AND we haven't just processed a form submission
-		if (!Avir_AutoPost_X_AutoPoster::are_api_credentials_set() && !isset($_POST['submit'])) {
+		if (Avir_AutoPost_X_AutoPoster::get_publishing_mode() === 'api' && !Avir_AutoPost_X_AutoPoster::are_api_credentials_set() && !isset($_POST['submit'])) {
 			echo '<div class="notice notice-warning" style="margin: 20px 0;">';
 			echo '<p><strong>' . esc_html__('API Configuration Required', 'avir-autopost-to-x-ultimate') . '</strong></p>';
 			echo '<p>' . esc_html__('Please configure your Twitter/X API credentials below to enable posting functionality.', 'avir-autopost-to-x-ultimate') . '</p>';
 			echo '<ol class="avir-twitter-x-autoposter-setup-instructions">';
-			echo '<li>' . esc_html__('Please follow the detailed instructions are on the bottom', 'avir-autopost-to-x-ultimate') . '</li>';
-			echo '<li>' . esc_html__('Enter credentials, [Save Changes] and then run the [Test API Connection] function on the bottom of the page to test the credentials', 'avir-autopost-to-x-ultimate') . '</li>';
+			echo '<li>' . esc_html__('Open the Setup & User Guide tab for the complete API setup procedure.', 'avir-autopost-to-x-ultimate') . '</li>';
+			echo '<li>' . esc_html__('Enter and save credentials. For OAuth 2.0, click Connect to X and authorize the account. Then run the connection test for the saved authentication method.', 'avir-autopost-to-x-ultimate') . '</li>';
 			echo '</ol>';
 			echo '</div>';
     	}
 		
 
-		// Handle form submission
-		if (isset($_POST['submit']) && isset($_POST['avir_twitter_x_settings_nonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['avir_twitter_x_settings_nonce'])), 'avir_twitter_x_settings')) {
-			$this->save_settings();
-			//echo '<div class="notice notice-success"><p>' . esc_html(__('Settings saved!', 'avir-autopost-to-x-ultimate')) . '</p></div>';
-		}
-
 		// Get all settings with defaults
 		$settings = [
 			// API Settings
+			'publishing_mode' => Avir_AutoPost_X_AutoPoster::get_publishing_mode(),
 			'api_key' => get_option('avir_twitter_x_api_key', ''),
 			'api_key_secret' => get_option('avir_twitter_x_api_key_secret', ''),
 			'access_token' => get_option('avir_twitter_x_access_token', ''),
@@ -290,10 +329,21 @@ class Avir_AutoPost_X_Settings {
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e('AVIR Auto Post to X Ultimate Settings', 'avir-autopost-to-x-ultimate'); ?></h1>
+            <?php $this->render_tabs(); ?>
+            <p class="description"><?php esc_html_e('Use the Setup & User Guide tab for step-by-step configuration and troubleshooting.', 'avir-autopost-to-x-ultimate'); ?></p>
 
 			<form method="post" action="">
 				<?php wp_nonce_field('avir_twitter_x_settings', 'avir_twitter_x_settings_nonce'); ?>
 
+
+                <div class="avir-twitter-x-autoposter-card" style="max-width: 800px;">
+                    <h2><?php esc_html_e('Publishing Mode', 'avir-autopost-to-x-ultimate'); ?></h2>
+                    <p><label><input type="radio" name="avir_twitter_x_publishing_mode" value="manual" <?php checked($settings['publishing_mode'], 'manual'); ?>> <strong><?php esc_html_e('Manual Sharing (Free)', 'avir-autopost-to-x-ultimate'); ?></strong></label></p>
+                    <p class="description"><?php esc_html_e('Opens the X composer with your prepared text and hashtags. No API credentials or API credits are required. You must publish on X yourself.', 'avir-autopost-to-x-ultimate'); ?></p>
+                    <p><label><input type="radio" name="avir_twitter_x_publishing_mode" value="api" <?php checked($settings['publishing_mode'], 'api'); ?>> <strong><?php esc_html_e('Direct Publishing (Paid X API)', 'avir-autopost-to-x-ultimate'); ?></strong></label></p>
+                    <p class="description"><?php esc_html_e('Publishes directly from WordPress using your own X API credentials. X may charge for API calls, including connection tests. X Premium is separate from API billing.', 'avir-autopost-to-x-ultimate'); ?></p>
+                    <p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-manual')); ?>" target="_blank" rel="noopener noreferrer">Manual sharing instructions &#8599;</a></p><p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-api')); ?>" target="_blank" rel="noopener noreferrer">Direct publishing instructions &#8599;</a></p><p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-billing')); ?>" target="_blank" rel="noopener noreferrer">Credits and spending limits &#8599;</a></p><p><a href="https://docs.x.com/x-api/getting-started/pricing" target="_blank" rel="noopener noreferrer"><?php esc_html_e('View current X API pricing', 'avir-autopost-to-x-ultimate'); ?></a></p>
+                </div>
 
 				<div class="avir-twitter-x-autoposter-card" style="max-width: 800px;">
 					<h2><?php esc_html_e('Post Type Support', 'avir-autopost-to-x-ultimate'); ?></h2>
@@ -327,8 +377,8 @@ class Avir_AutoPost_X_Settings {
 									<?php
 								}
 								?>
-								<p class="description"><?php esc_html_e('Select which post types should support auto-posting to X', 'avir-autopost-to-x-ultimate'); ?></p>
-							</td>
+								<p class="description"><?php esc_html_e('Select which post types should show the publishing panel.', 'avir-autopost-to-x-ultimate'); ?></p>
+							<p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-setting-types')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p></td>
 						</tr>
 					</table>
 				</div>
@@ -353,10 +403,10 @@ class Avir_AutoPost_X_Settings {
 								<p class="description">
 									<strong><?php esc_html_e('Common limits by account type:', 'avir-autopost-to-x-ultimate'); ?></strong><br>
 									• <?php esc_html_e('Free accounts: 280 characters', 'avir-autopost-to-x-ultimate'); ?><br>
-									• <?php esc_html_e('Twitter Blue subscribers: 25,000 characters', 'avir-autopost-to-x-ultimate'); ?><br>
-									• <?php esc_html_e('Verified Organizations: 25,000 characters', 'avir-autopost-to-x-ultimate'); ?>
+									• <?php esc_html_e('Eligible X subscribers: up to 25,000 characters on X', 'avir-autopost-to-x-ultimate'); ?><br>
+									• <?php esc_html_e('Default for the Use settings post format. The editor estimates X weighted length. This setting does not unlock longer posts.', 'avir-autopost-to-x-ultimate'); ?>
 								</p>
-							</td>
+							<p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-setting-limit')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p></td>
 						</tr>
 
 						<!-- Excerpt Settings -->
@@ -368,15 +418,15 @@ class Avir_AutoPost_X_Settings {
 									   value="<?php echo esc_attr($settings['excerpt_length']); ?>" 
 									   class="small-text" />
 								<p class="description">
-									<strong><?php esc_html_e('Suggested lengths:', 'avir-autopost-to-x-ultimate'); ?></strong><br>
-									• <?php printf(/* translators: Preserve HTML & Syntax. */esc_html(__('Standard: %1$d characters (~%2$d words)', 'avir-autopost-to-x-ultimate')),
+									<strong><?php esc_html_e('Example excerpt lengths (not account limits):', 'avir-autopost-to-x-ultimate'); ?></strong><br>
+									• <?php printf(/* translators: Preserve HTML & Syntax. */esc_html(__('Long excerpt: %1$d characters (~%2$d words)', 'avir-autopost-to-x-ultimate')),
 										esc_html($suggested_lengths['standard']['chars']),
 										esc_html($suggested_lengths['standard']['words'])); ?><br>
-									• <?php printf(/* translators: Preserve HTML & Syntax. */esc_html(__('Premium: %1$d characters (~%2$d words)', 'avir-autopost-to-x-ultimate')),
+									• <?php printf(/* translators: Preserve HTML & Syntax. */esc_html(__('Extended excerpt: %1$d characters (~%2$d words)', 'avir-autopost-to-x-ultimate')),
 										esc_html($suggested_lengths['premium']['chars']),
 										esc_html($suggested_lengths['premium']['words'])); ?>
 								</p>
-							</td>
+							<p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-setting-excerpt')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p></td>
 						</tr>
 
 						<!-- Text Area Height -->
@@ -390,7 +440,7 @@ class Avir_AutoPost_X_Settings {
 									   min="100" 
 									   max="800" /> px
 								<p class="description"><?php esc_html_e('Initial height of the post text area', 'avir-autopost-to-x-ultimate'); ?></p>
-							</td>
+							<p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-setting-height')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p></td>
 						</tr>
 
 						<!-- Strip Headers -->
@@ -404,7 +454,7 @@ class Avir_AutoPost_X_Settings {
 										   <?php checked($settings['strip_headers'], 'yes'); ?> />
 									<?php esc_html_e('Remove heading tags (h1-h6) from generated excerpts', 'avir-autopost-to-x-ultimate'); ?>
 								</label>
-							</td>
+							<p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-setting-headers')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p></td>
 						</tr>
 
 						<!-- Read More Text -->
@@ -415,7 +465,7 @@ class Avir_AutoPost_X_Settings {
 									   name="avir_twitter_x_read_more_text" 
 									   value="<?php echo esc_attr($settings['read_more_text']); ?>" 
 									   class="regular-text" />
-							</td>
+							<p class="description">Text placed before your article URL.</p><p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-setting-readmore')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p></td>
 						</tr>
 
 						<!-- Link Position -->
@@ -436,7 +486,7 @@ class Avir_AutoPost_X_Settings {
 										   <?php checked($settings['link_same_line'], 'no'); ?> />
 									<?php esc_html_e('Next line after "Read more" text', 'avir-autopost-to-x-ultimate'); ?>
 								</label>
-							</td>
+							<p class="description">Choose where the URL appears relative to Read More Text.</p><p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-setting-position')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p></td>
 						</tr>
 
 						<!-- Link Prefix -->
@@ -448,7 +498,7 @@ class Avir_AutoPost_X_Settings {
 									   value="<?php echo esc_attr($settings['link_prefix']); ?>" 
 									   class="regular-text" />
 								<p class="description"><?php esc_html_e('Symbol or text that appears before the link (e.g., "👉", ">>", "▶")', 'avir-autopost-to-x-ultimate'); ?></p>
-							</td>
+							<p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-setting-prefix')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p></td>
 						</tr>
 
 						<!-- Status Column Display -->
@@ -462,24 +512,57 @@ class Avir_AutoPost_X_Settings {
 										   <?php checked($settings['show_status_column'], 'yes'); ?> />
 									<?php esc_html_e('Show X/Twitter post status in posts/pages list', 'avir-autopost-to-x-ultimate'); ?>
 								</label>
-							</td>
+							<p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-setting-column')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p></td>
 						</tr>
 					</table>
 				</div>
 
 				<!-- API Configuration Card -->
-				<div class="avir-twitter-x-autoposter-card" style="max-width: 800px;">
-					<h2><?php esc_html_e('API Configuration', 'avir-autopost-to-x-ultimate'); ?></h2>
-					<table class="avir-twitter-x-autoposter-form-table">
+				<div id="avir-api-configuration" class="avir-twitter-x-autoposter-card" style="max-width: 800px;">
+					<h2><?php esc_html_e('API Configuration (Optional)', 'avir-autopost-to-x-ultimate'); ?></h2>
+					<p class="description"><?php esc_html_e('Required only for Direct Publishing (Paid X API). You may save credentials while using Manual Sharing (Free).', 'avir-autopost-to-x-ultimate'); ?></p>
+                    <p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-credentials')); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('How to configure OAuth 2.0 or legacy credentials', 'avir-autopost-to-x-ultimate'); ?></a></p>
+                    <?php
+                    $avir_oauth2 = Avir_AutoPost_X_OAuth2::config();
+                    $avir_method = Avir_AutoPost_X_OAuth2::method();
+                    $avir_ready = Avir_AutoPost_X_AutoPoster::are_api_credentials_set();
+                    $avir_has_client = !empty($avir_oauth2['client_id']) && !empty($avir_oauth2['client_secret']);
+                    $avir_auth_label = $avir_method === 'oauth2' ? 'OAuth 2.0' : 'OAuth 1.0a';
+                    $avir_state = !$avir_has_client ? 'Credentials missing' : (Avir_AutoPost_X_OAuth2::ready() ? 'Connected — authorization saved' : (!empty($avir_oauth2['access_token']) ? 'Reconnection required' : 'Awaiting authorization'));
+                    ?>
+                    <p><label for="avir-auth-method"><strong><?php esc_html_e('API authentication method', 'avir-autopost-to-x-ultimate'); ?></strong></label></p>
+                    <select name="avir_twitter_x_auth_method" id="avir-auth-method">
+                        <option value="oauth2" <?php selected(Avir_AutoPost_X_OAuth2::method(), 'oauth2'); ?>>OAuth 2.0 (recommended)</option>
+                        <option value="oauth1" <?php selected(Avir_AutoPost_X_OAuth2::method(), 'oauth1'); ?>>OAuth 1.0a (legacy)</option>
+                    </select>
+                    <div id="avir-oauth2" <?php if ($avir_method !== 'oauth2') echo 'hidden'; ?>>
+                        <h3>OAuth 2.0</h3>
+                        <p><strong>1. Register the Callback URL in X.</strong> Open the <a href="https://console.x.com/" target="_blank" rel="noopener noreferrer">X Developer Console</a> &gt; Apps &gt; your app &gt; Settings. Select Web app, automated app or bot (Confidential client). Under Callback URI / redirect URL, click + Add another if a URL already exists. Paste the exact URL below and save the app settings.</p>
+                        <p><label for="avir-callback-url">Callback URL</label><br><input id="avir-callback-url" class="large-text code" type="text" readonly value="<?php echo esc_attr(Avir_AutoPost_X_OAuth2::callback_url()); ?>"> <button type="button" class="button" id="avir-copy-callback">Copy Callback URL</button> <span id="avir-callback-copy-status" role="status"></span></p>
+                        <p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-oauth2-callback')); ?>" target="_blank" rel="noopener noreferrer">Detailed callback instructions &#8599;</a></p>
+                        <p><strong>2. Copy your OAuth 2.0 credentials.</strong> In X, open your app &gt; Keys &amp; Tokens &gt; OAuth 2.0 keys.</p>
+                        <p><label for="avir-oauth2-id">Client ID</label><br><input id="avir-oauth2-id" type="text" name="avir_oauth2_client_id" class="regular-text" value="<?php echo esc_attr($avir_oauth2['client_id']); ?>" autocomplete="off"></p>
+                        <p class="description">Copy Client ID from OAuth 2.0 keys, not the Consumer Key.</p>
+                        <p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-oauth2-keys')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p>
+                        <p><label for="avir-oauth2-secret">Client Secret</label><br><input id="avir-oauth2-secret" type="password" name="avir_oauth2_client_secret" class="regular-text" value="<?php echo esc_attr($avir_oauth2['client_secret']); ?>" autocomplete="new-password"></p>
+                        <p class="description">Reveal and copy Client Secret from the same section. Keep it confidential. Changing either client credential removes the saved OAuth 2.0 authorization, not legacy credentials.</p>
+                        <p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-oauth2-keys')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p>
+                        <p><strong>3. Click Save Changes below, then Connect to X.</strong> Authorize your account before testing.</p>
+                        <p><strong>Saved status: <?php echo esc_html($avir_state); ?></strong></p>
+                        <p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-oauth2')); ?>" target="_blank" rel="noopener noreferrer">Complete OAuth 2.0 setup &#8599;</a></p>
+                    </div>
+                    <div id="avir-legacy" <?php if ($avir_method !== 'oauth1') echo 'hidden'; ?>>
+                    <h3>OAuth 1.0a (legacy)</h3>
+                    <p class="description">Open <a href="https://console.x.com/" target="_blank" rel="noopener noreferrer">X Developer Console</a> &gt; Apps &gt; your app &gt; Keys &amp; Tokens &gt; OAuth 1.0a keys. Keep existing working credentials; they remain saved when you switch methods.</p><p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-oauth1')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p>
+					<table id="avir-legacy-credentials" class="avir-twitter-x-autoposter-form-table">
 						<tr>
 							<th scope="row"><?php esc_html_e('API Key', 'avir-autopost-to-x-ultimate'); ?></th>
 							<td>
 								<input type="text" 
 									   name="avir_twitter_x_api_key" 
 									   value="<?php echo esc_attr($settings['api_key']); ?>" 
-									   class="regular-text" 
-									   required />
-							</td>
+									   class="regular-text" />
+							<p class="description">Copy Consumer Key (API Key).</p><p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-legacy-api_key')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p></td>
 						</tr>
 						<tr>
 							<th scope="row"><?php esc_html_e('API Key Secret', 'avir-autopost-to-x-ultimate'); ?></th>
@@ -487,9 +570,8 @@ class Avir_AutoPost_X_Settings {
 								<input type="password" 
 									   name="avir_twitter_x_api_key_secret" 
 									   value="<?php echo esc_attr($settings['api_key_secret']); ?>" 
-									   class="regular-text" 
-									   required />
-							</td>
+									   class="regular-text" />
+							<p class="description">Copy the matching Consumer Secret (API Key Secret).</p><p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-legacy-api_key_secret')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p></td>
 						</tr>
 						<tr>
 							<th scope="row"><?php esc_html_e('Access Token', 'avir-autopost-to-x-ultimate'); ?></th>
@@ -497,9 +579,8 @@ class Avir_AutoPost_X_Settings {
 								<input type="text" 
 									   name="avir_twitter_x_access_token" 
 									   value="<?php echo esc_attr($settings['access_token']); ?>" 
-									   class="regular-text" 
-									   required />
-							</td>
+									   class="regular-text" />
+							<p class="description">Use the user Access Token with write permission, not an app-only Bearer Token.</p><p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-legacy-access_token')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p></td>
 						</tr>
 						<tr>
 							<th scope="row"><?php esc_html_e('Access Token Secret', 'avir-autopost-to-x-ultimate'); ?></th>
@@ -507,69 +588,53 @@ class Avir_AutoPost_X_Settings {
 								<input type="password" 
 									   name="avir_twitter_x_access_token_secret" 
 									   value="<?php echo esc_attr($settings['access_token_secret']); ?>" 
-									   class="regular-text" 
-									   required />
-							</td>
+									   class="regular-text" />
+							<p class="description">Copy the matching user Access Token Secret.</p><p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-legacy-access_token_secret')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p></td>
 						</tr>
 					</table>
+                    </div>
 				</div>
 
 				<?php submit_button(); ?>
 			</form>
 
+            <div id="avir-oauth2-connect-card" class="avir-twitter-x-autoposter-card" style="max-width:800px; margin-top:20px;" <?php if ($avir_method !== 'oauth2') echo 'hidden'; ?>>
+                <h2>OAuth 2.0 connection</h2>
+                <p><strong>4. Connect and authorize.</strong> Save the Client ID and Client Secret above. Click Connect to X, verify the app and account, select I trust this app if prompted, and click Authorize app. Return here to test the connection.</p>
+                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                    <input type="hidden" name="action" value="avir_x_oauth2_connect">
+                    <?php wp_nonce_field('avir_x_oauth2_connect'); ?>
+                    <button id="avir-connect-x" type="submit" class="button button-secondary" <?php disabled(empty($avir_oauth2['client_id']) || empty($avir_oauth2['client_secret'])); ?>><?php echo Avir_AutoPost_X_OAuth2::ready() ? 'Reconnect to X' : 'Connect to X'; ?></button>
+                </form>
+                <?php if (!empty($avir_oauth2['access_token'])) : ?>
+                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:10px;">
+                    <input type="hidden" name="action" value="avir_x_oauth2_disconnect">
+                    <?php wp_nonce_field('avir_x_oauth2_disconnect'); ?>
+                    <button id="avir-disconnect-x" type="submit" class="button">Disconnect from WordPress</button>
+                </form>
+                <?php endif; ?>
+                <p class="description">Disconnect removes local OAuth 2.0 tokens. To revoke access on X itself, visit <a href="https://x.com/settings/connected_apps" target="_blank" rel="noopener noreferrer">Connected apps</a>.</p><p class="description"><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-oauth2-authorize')); ?>" target="_blank" rel="noopener noreferrer">Detailed instructions &#8599;</a></p>
+            </div>
+
 			<!-- API Connection Test Card -->
-			<div class="avir-twitter-x-autoposter-card" style="max-width: 800px; margin-top: 20px;">
+			<div id="avir-api-test-card" class="avir-twitter-x-autoposter-card" style="max-width: 800px; margin-top: 20px;">
 				<h2><?php esc_html_e('API Connection Test', 'avir-autopost-to-x-ultimate'); ?></h2>
-				<div style="margin: 20px 0;">
-					<button type="button" id="avir-twitter-x-autoposter-test-connection" class="button button-secondary">
-						<?php esc_html_e('Test API Connection', 'avir-autopost-to-x-ultimate'); ?>
-					</button>
-				</div>
-				<div id="avir_connection_result"></div>
+                <p>Saved authentication method: <strong id="avir-saved-auth-label"><?php echo esc_html($avir_auth_label); ?></strong></p>
+                <p class="description">This test uses saved credentials and may incur X API charges. It identifies the account; it does not verify publishing permissions or credits.</p>
+                <p id="avir-test-status" class="description" role="status"><?php echo esc_html($settings['publishing_mode'] !== 'api' ? 'Save Direct Publishing (Paid X API) to enable testing.' : (!$avir_ready ? ($avir_method === 'oauth2' ? ($avir_has_client ? 'Click Connect to X to authorize or reconnect your account before testing.' : 'Enter and save the Client ID and Client Secret, then connect to X.') : 'Enter and save all four legacy credentials before testing.') : 'Ready to test the saved connection.')); ?></p>
+                <div style="margin: 20px 0;">
+                    <button type="button" id="avir-twitter-x-autoposter-test-connection" class="button button-secondary" data-method="<?php echo esc_attr($avir_method); ?>" data-mode="<?php echo esc_attr($settings['publishing_mode']); ?>" data-ready="<?php echo $avir_ready ? 'yes' : 'no'; ?>" <?php disabled($settings['publishing_mode'] !== 'api' || !$avir_ready); ?>><?php echo esc_html('Test ' . $avir_auth_label . ' Connection'); ?></button>
+                </div>
+                				<div id="avir_connection_result" aria-live="polite"></div><p><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-test')); ?>" target="_blank" rel="noopener noreferrer">Detailed connection test instructions &#8599;</a></p>
+                <p><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-troubleshooting')); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Connection errors and troubleshooting', 'avir-autopost-to-x-ultimate'); ?></a></p>
 			</div>
 
-			<!-- API Setup Instructions -->
-			<div class="avir-twitter-x-autoposter-card" style="max-width: 800px; margin-bottom: 20px;">
-				<h2><?php esc_html_e('How to Set Up X (Twitter) API Access', 'avir-autopost-to-x-ultimate'); ?></h2>
-				<ol class="avir-twitter-x-autoposter-setup-instructions">
-					<li>
-						<strong><?php esc_html_e('Create an X Developer Account:', 'avir-autopost-to-x-ultimate'); ?></strong>
-						<p><?php printf(wp_kses_post(__('Visit the <a href="https://developer.x.com" target="_blank">X Developer Portal</a> and sign up for a developer account.', 'avir-autopost-to-x-ultimate'))); ?>
-						</p>
-					</li>
-					<li>
-						<strong><?php esc_html_e('Create a New Project:', 'avir-autopost-to-x-ultimate'); ?></strong>
-						<ul>
-							<li><?php printf(wp_kses_post(__('Go to <a href="https://developer.x.com/en/portal/dashboard/" target="_blank">X Developer Dashboard</a>', 'avir-autopost-to-x-ultimate'))); ?></li>
-							<li><?php esc_html_e('Once approved, create a new project in the X Developer Portal', 'avir-autopost-to-x-ultimate'); ?></li>
-							<li><?php esc_html_e('Select "Create App" within your project', 'avir-autopost-to-x-ultimate'); ?></li>
-						</ul>
-					</li>
-					<li>
-						<strong><?php esc_html_e('Configure App Settings:', 'avir-autopost-to-x-ultimate'); ?></strong>
-						<ul>
-							<li><?php esc_html_e('Set App permissions to "Read and Write"', 'avir-autopost-to-x-ultimate'); ?></li>
-							<li><?php esc_html_e('Set Type of App to "Web App, Automated App or Bot"', 'avir-autopost-to-x-ultimate'); ?></li>
-							<li><?php esc_html_e('Add your website URL to App Info', 'avir-autopost-to-x-ultimate'); ?></li>
-						</ul>
-					</li>
-					<li>
-						<strong><?php esc_html_e('Get Your API Keys:', 'avir-autopost-to-x-ultimate'); ?></strong>
-						<ul>
-							<li><?php esc_html_e('Copy the "API Key" and "API Key Secret" from the "Keys and Tokens" tab', 'avir-autopost-to-x-ultimate'); ?></li>
-							<li><?php esc_html_e('Generate "Access Token" and "Access Token Secret" for your account', 'avir-autopost-to-x-ultimate'); ?></li>
-						</ul>
-					</li>
-					<li>
-						<strong><?php esc_html_e('Enter Credentials Below:', 'avir-autopost-to-x-ultimate'); ?></strong>
-						<p><?php esc_html_e('Copy and paste all four values into the corresponding fields in the API Configuration section below.', 'avir-autopost-to-x-ultimate'); ?></p>
-					</li>
-					<li>
-						<strong><?php esc_html_e('Important Note About API Access:', 'avir-autopost-to-x-ultimate'); ?></strong>
-						<p><?php esc_html_e('As of 2024, X requires a paid Basic tier or higher API access for automated posting. Make sure you have an active API subscription in the X Developer Portal.', 'avir-autopost-to-x-ultimate'); ?></p>
-					</li>
-				</ol>
-			</div>						
+            <!-- API Setup Instructions: always visible, with links to the complete guide. -->
+            <div id="avir-api-setup-card" class="avir-twitter-x-autoposter-card" style="max-width: 800px; margin-bottom: 20px;">
+                <h2><?php esc_html_e('How to Set Up X (Twitter) API Access', 'avir-autopost-to-x-ultimate'); ?></h2>
+                <p><?php esc_html_e('Use OAuth 2.0 for new developer apps. Existing OAuth 1.0a credentials remain supported until X retires the legacy method. Free manual sharing does not require either method.', 'avir-autopost-to-x-ultimate'); ?></p>
+                <p><a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-api')); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Follow the API setup instructions', 'avir-autopost-to-x-ultimate'); ?></a> | <a href="<?php echo esc_url(admin_url('options-general.php?page=avir-twitter-x-autoposter&tab=guide#avir-guide-troubleshooting')); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Troubleshoot API errors', 'avir-autopost-to-x-ultimate'); ?></a></p>
+            </div>
 
 		</div>
 		<?php
@@ -595,30 +660,29 @@ class Avir_AutoPost_X_Settings {
             wp_send_json_error(__('Insufficient permissions', 'avir-autopost-to-x-ultimate'));
         }
         
-        // Get API credentials
-        $api_key = get_option('avir_twitter_x_api_key');
-        $api_key_secret = get_option('avir_twitter_x_api_key_secret');
-        $access_token = get_option('avir_twitter_x_access_token');
-        $access_token_secret = get_option('avir_twitter_x_access_token_secret');
-        
-        if (empty($api_key) || empty($api_key_secret) || empty($access_token) || empty($access_token_secret)) {
-            wp_send_json_error(__('Please fill in all API credentials before testing the connection.', 'avir-autopost-to-x-ultimate'));
+        $method = Avir_AutoPost_X_OAuth2::method();
+        $label = $method === 'oauth2' ? 'OAuth 2.0' : 'OAuth 1.0a';
+        $expected = isset($_POST['auth_method']) && is_string($_POST['auth_method']) ? sanitize_key(wp_unslash($_POST['auth_method'])) : '';
+        if ($expected !== $method) {
+            wp_send_json_error(array('method' => $label, 'message' => 'The saved authentication method changed. Reload settings before testing.'));
         }
-        
+        if (Avir_AutoPost_X_AutoPoster::get_publishing_mode() !== 'api') {
+            wp_send_json_error(array('method' => $label, 'message' => 'Save Direct Publishing (Paid X API) mode before testing.'));
+        }
+        if (!Avir_AutoPost_X_AutoPoster::are_api_credentials_set()) {
+            $c = Avir_AutoPost_X_OAuth2::config();
+            $message = $method === 'oauth2' ? ((!empty($c['client_id']) && !empty($c['client_secret'])) ? 'OAuth 2.0 credentials are saved. Click Connect to X to authorize or reconnect your account before testing.' : 'Enter and save your Client ID and Client Secret, then connect to X.') : 'Enter and save all four legacy credentials before testing.';
+            wp_send_json_error(array('method' => $label, 'message' => $message));
+        }
         try {
             $api = new Avir_AutoPost_X_API();
-            $result = $api->test_connection();
-            
+            $result = $api->test_connection($method);
             if ($result['success']) {
-                wp_send_json_success(array(
-                    'message' => __('API connection successful!', 'avir-autopost-to-x-ultimate'),
-                    'user_info' => $result['data']
-                ));
-            } else {
-                wp_send_json_error($result['message']);
+                wp_send_json_success(array('method' => $label, 'message' => $label . ' connection successful!', 'user_info' => $result['data']));
             }
+            wp_send_json_error(array('method' => $label, 'message' => $result['message']));
         } catch (Exception $e) {
-            wp_send_json_error($e->getMessage());
+            wp_send_json_error(array('method' => $label, 'message' => $e->getMessage()));
         }
     }
 }
