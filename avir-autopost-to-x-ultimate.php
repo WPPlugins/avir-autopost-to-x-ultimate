@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: AVIR Auto Post to X Ultimate
- * Description: Share WordPress posts to X (Twitter) for free without API keys, or publish via the X API with your own developer app.
- * Version: 1.4.6
+ * Description: Share WordPress posts to X (Twitter) for free without API keys, or publish directly via the paid X API using your own developer app.
+ * Version: 1.4.7
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: Avir Media
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AVIR_AUTOPOST_X_VERSION', '1.4.6');
+define('AVIR_AUTOPOST_X_VERSION', '1.4.7');
 define('AVIR_AUTOPOST_X_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AVIR_AUTOPOST_X_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AVIR_AUTOPOST_X_PLUGIN_FILE', __FILE__);

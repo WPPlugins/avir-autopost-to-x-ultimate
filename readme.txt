@@ -4,17 +4,17 @@ Tags: twitter, post to x, twitter sharing, social media publishing, social shari
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.6
+Stable tag: 1.4.7
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Share WordPress posts to X (Twitter) for free without API keys, or publish via the X API with your own developer app.
+Share WordPress posts to X (Twitter) for free without API keys, or publish directly via the paid X API using your own developer app.
 
 == Description ==
 
-Share WordPress posts and pages on X (formerly Twitter) without leaving your article editor to prepare the text. AVIR Auto Post to X Ultimate generates editable text from your article title, excerpt and URL. Add hashtags, preview the post, copy the text or save a draft.
+Share WordPress posts and pages on X (formerly Twitter) for free with Manual Sharing (Free), or publish directly from the editor through Direct Publishing (Paid X API). Free sharing needs no developer account, API keys or credits. For direct publishing, you connect your own developer app and pay X for API usage. You can also use an eligible X Premium account for longer posts, subject to X's API limits. X Premium is not required for ordinary API posts and does not include API credits.
 
-Choose free manual sharing or direct API publishing. Both modes require you to initiate publishing from the editor. The plugin does not schedule posts or publish automatically when you publish a WordPress article.
+AVIR Auto Post to X Ultimate prepares editable text from your article title, excerpt and URL. Review it, add hashtags, preview the post or save a draft, all from the WordPress editor. You choose when to share. The plugin does not schedule posts or send them automatically when you publish a WordPress article.
 
 = Free manual sharing without API credentials =
 
@@ -25,9 +25,9 @@ Choose free manual sharing or direct API publishing. Both modes require you to i
 
 = Direct publishing through the X API =
 
-Publish directly from the WordPress editor using your own compatible developer app, including optional featured image uploads. Use OAuth 2.0 with a new or existing developer app, or legacy OAuth 1.0a with an eligible existing app. You need user authorization, write permissions and active API access. X charges for paid API operations.
+Send a post to X from the WordPress editor using your own compatible developer app. You can also upload the article's featured image. To use this mode, authorize the app to publish on your account and ensure you have sufficient API credits.
 
-New apps use OAuth 2.0. The plugin supports a confidential Web App with Client ID, Client Secret, an HTTPS callback URL and user authorization. It renews access tokens as needed. Existing OAuth 1.0a credentials are preserved; X plans to retire that method on March 31, 2027. See [X authentication requirements](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code). OAuth 2.0 authorization and account lookup have been tested live with an existing app.
+New X apps require OAuth 2.0 user authorization. Register the plugin's exact HTTPS callback URL, enter your Client ID and Client Secret, and connect the account. The plugin renews access tokens as needed. Existing apps that still support OAuth 1.0a can use their four legacy credentials until X retires that method. The scheduled retirement date is March 31, 2027. Working credentials are preserved when you update. See [X authentication requirements](https://docs.x.com/fundamentals/authentication/overview). OAuth 2.0 authorization and account lookup were tested live with an existing app.
 
 = Post formatting and editor controls =
 
@@ -44,7 +44,17 @@ Open Settings > AVIR Auto Post to X Ultimate > Setup & User Guide. It contains c
 
 = X API costs and subscriptions =
 
-Manual sharing does not consume API credits. Direct publishing uses X's pay-per-use developer billing, separate from an X subscription. As checked December 9, 2026, X lists $0.015 for a standard create-post request and $0.20 for a post with a URL. User lookups and other operations may also incur charges. Prices can change; see [current X API pricing](https://docs.x.com/x-api/getting-started/pricing). The plugin does not sell API credits or enforce a spending cap.
+Manual sharing does not use the X API. In direct publishing mode, X bills your developer account per request, separately from any X Premium subscription. On December 28, 2026, X listed $0.015 to create a standard post without a URL and $0.20 to create a post containing a URL. Account lookups and other operations may also incur charges. At that rate, 30 link posts would cost $6 before other charges and taxes. Check [current API pricing](https://docs.x.com/x-api/getting-started/pricing) and set a spending limit in the [X Developer Console](https://console.x.com/) before publishing. The plugin does not sell API credits, monitor your balance or enforce that limit.
+
+= Usage guide =
+
+1. Open Settings > AVIR Auto Post to X Ultimate. Select the publishing mode and supported post types, configure the default excerpt length, character limit and link format, then click Save Changes.
+2. Open a published WordPress article and click + Create Post in the plugin panel. Choose a Post Format and set Include article title as needed. Use Short Teaser for a standard 280-character post.
+3. Add hashtags and choose their position. Regenerate Post rebuilds the text from the article using the selected format; you can then edit it yourself. The character counter below Post Text includes hashtags and estimates the length under X's counting rules.
+4. Enable Preview post before sending to review your post. In free mode, click Share on X (Free), publish on X, then confirm publication in WordPress. In API mode, click Post to X via API. Check the result and your X profile before retrying an uncertain request.
+5. Click Save Draft to keep the text for later, or Copy to paste it elsewhere. The status indicator and optional post-list column show the local publication count.
+
+For step-by-step instructions on each setting, OAuth authorization, featured images, status tracking and connection errors, open Settings > AVIR Auto Post to X Ultimate > Setup & User Guide.
 
 == Installation ==
 
@@ -63,15 +73,15 @@ Manual sharing does not consume API credits. Direct publishing uses X's pay-per-
 
 = Quick start: direct API publishing =
 
-1. Open the [X Developer Console](https://console.x.com/) and create or select your developer app. Verify Pay Per Use access. For legacy Free apps, follow the built-in migration instructions if access fails.
-2. In WordPress Settings > AVIR Auto Post to X Ultimate, copy the OAuth 2.0 Callback URL. It must use HTTPS.
-3. In the X app authentication settings, select Web app, automated app or bot (Confidential client). Under Callback URI / redirect URL, click + Add another if a URL already exists, paste the exact plugin URL (including its query string), and save. Copy Client ID and Client Secret from Keys & Tokens > OAuth 2.0 keys.
-4. Paste both values into the matching WordPress fields and click Save Changes. Click Connect to X, verify the intended X account and app, select I trust this app if prompted and click Authorize app. Return to WordPress.
-5. Select OAuth 2.0 (recommended) and Direct Publishing (Paid X API). Save Changes. For an existing working OAuth 1.0a app, you can instead retain OAuth 1.0a (legacy) and its four credentials.
-6. Review [API pricing](https://docs.x.com/x-api/getting-started/pricing) and the developer balance. API tests and publishing may be billable. Click Test OAuth 2.0 Connection or Test OAuth 1.0a Connection, as appropriate. Verify the authentication method and username.
-7. Open a published WordPress article and prepare a short text-only test without a URL or image. Click Post to X via API. Check your X profile and developer Usage page.
+1. Open the [X Developer Console](https://console.x.com/) with the X account that owns your developer app. Create an app if needed, or select the existing one. Check its Pay Per Use access. If an older app is still on the legacy Free plan, see the migration steps in the built-in guide.
+2. In WordPress, open Settings > AVIR Auto Post to X Ultimate. Under API Configuration (Optional), select OAuth 2.0 (recommended) and click Copy Callback URL. The address must use HTTPS.
+3. In your X app settings, select Web app, automated app or bot (Confidential client). Under Callback URI / redirect URL, click + Add another if an address already exists. Paste the complete address from WordPress, including the query string, and save. Copy Client ID and Client Secret from Keys & Tokens > OAuth 2.0 keys.
+4. Paste both values into their matching WordPress fields. Select Direct Publishing (Paid X API) and click Save Changes. Below the settings, click Connect to X. Verify the account and app, select I trust this app if prompted, and click Authorize app. Check the connected status when you return to WordPress.
+5. If you already use a working legacy app instead, keep OAuth 1.0a (legacy) selected with its four credentials and save. Plan to move to OAuth 2.0 before the scheduled retirement.
+6. Before making API requests, review [pricing](https://docs.x.com/x-api/getting-started/pricing), credits and spending limits. Click Test OAuth 2.0 Connection or Test OAuth 1.0a Connection for the saved method. A successful test identifies the connected account; it does not confirm that publishing will succeed.
+7. In a published article, replace the generated text with a short message without a URL or hashtags, and uncheck Include featured image. Click Post to X via API. This sends a real, potentially billable post. Check your X profile and developer Usage page. Then test an article link and, if needed, image upload separately.
 
-The Setup & User Guide tab provides detailed steps, permissions, billing safeguards, migration and troubleshooting. OAuth 2.0 authorization and account lookup have been verified with an existing app. Publishing, image uploads and token renewal still require live verification.
+The Setup & User Guide tab covers detailed setup, billing and troubleshooting. OAuth 2.0 authorization and account lookup were verified with an existing app. OAuth 2.0 publishing, image upload and token renewal have not yet been verified in live development tests.
 
 == Frequently Asked Questions ==
 
@@ -85,7 +95,7 @@ No. Both modes require a user action from the editor of an already published Wor
 
 = Does an X Premium subscription include API publishing credits? =
 
-No. X subscriptions and developer API billing are separate. You do not need a paid X subscription to publish ordinary posts through an eligible API app, but paid API requests require credits. Longer posts may require an eligible X subscription.
+No. X Premium pays for account features, while API billing pays for developer requests. A standard X account can publish ordinary posts with an eligible paid API app. Longer posts may require an eligible X subscription and support through the API. If you only need standard posts and do not want to pay API charges, choose Manual Sharing (Free).
 
 = Can I connect a newly created X developer app? =
 
@@ -93,11 +103,15 @@ The OAuth 2.0 option is designed for new and existing developer apps. Use a conf
 
 = Why do I get HTTP 401, 402, 403 or 429? =
 
-401 usually indicates an authentication issue. 402 may indicate insufficient credits or a billing restriction. 403 may indicate app access, permissions or account restrictions. If an old Free app returns 403, follow the migration instructions in the built-in Setup & User Guide. 429 indicates a usage or rate limit. Read the complete error before changing credentials or buying credits.
+A 401 usually points to authentication. Check the saved method and credentials, and the server clock if using OAuth 1.0a. A 402 may indicate insufficient credits or a billing restriction. A 403 can point to app access, permissions or account restrictions. For a legacy Free app, see the migration instructions in Setup & User Guide. If X returns 429, check the usage or rate limit and its reset information before trying again. Read the complete error before changing credentials or buying credits.
 
 = Can I include a featured image? =
 
 In manual mode, use Open featured image and attach the saved image on X. In API mode, select Include featured image. The file must be stored locally, readable and no larger than 5 MB. OAuth 2.0 uses the v2 media endpoint; OAuth 1.0a retains the legacy media endpoint, subject to X availability. If upload fails, no post is sent. You can publish without the image or use manual sharing.
+
+= Why does my link not show a preview image? =
+
+X creates link previews from the linked webpage. Check that the article is public and that its social-sharing metadata contains a title, description and public HTTPS image URL. X controls whether a preview appears. You can attach a featured image separately.
 
 = Can I publish more than 280 characters? =
 
@@ -115,7 +129,22 @@ No. It tracks local publication records. Direct API success or your manual confi
 
 Open Settings > AVIR Auto Post to X Ultimate > Setup & User Guide. For plugin support, use the [WordPress.org support forum](https://wordpress.org/support/plugin/avir-autopost-to-x-ultimate/). For billing problems, contact [X billing support](https://docs.x.com/forms/billing-support).
 
+== Screenshots ==
+
+1. The WordPress editor panel with Direct Publishing, the local publication count, post format and title inclusion settings.
+2. The editor's character counter, Copy, Save Draft, Regenerate Post, hashtag options, preview and API publishing button.
+3. Publishing Mode settings for free manual sharing or paid direct publishing, with supported post types and links to the built-in guide.
+4. Content Settings for character and excerpt length, editor height, heading removal and article link formatting.
+5. Optional API Configuration showing the authentication method selector and OAuth 2.0 callback instructions.
+6. OAuth 2.0 connection controls and the connection test for the saved authentication method.
+
 == Changelog ==
+
+= 1.4.7 =
+* Refresh the WordPress.org banners using Avir Media branding and add six genuine interface screenshots with matching readme captions.
+* Improve the public description and usage guide so free sharing, paid X API usage and X Premium requirements are clear.
+* Update the built-in X setup guide, billing examples, link preview advice and troubleshooting against current X documentation.
+* Add the Avir Media logo to the built-in user guide. Preserve publishing logic, settings, credentials, drafts and publication records.
 
 = 1.4.6 =
 * Update the tested-version declaration to WordPress 7.2 following maintainer testing of version 1.4.5. No change to plugin functionality.
@@ -213,6 +242,9 @@ Open Settings > AVIR Auto Post to X Ultimate > Setup & User Guide. For plugin su
 
 == Upgrade Notice ==
 
+= 1.4.7 =
+Refreshes the documentation and presentation. Update over the existing plugin to retain your saved settings, credentials, drafts and publication history.
+
 = 1.4.6 =
 Updates the WordPress compatibility declaration to 7.2. Existing settings, credentials and drafts are retained.
 
@@ -260,4 +292,4 @@ X Developer Console: https://console.x.com/
 
 == Privacy ==
 
-The plugin stores optional API credentials and OAuth 2.0 user tokens, content settings, saved draft text, hashtags, manual or API publication status, dates and counts in the WordPress database. The manual confirmation records a user's assertion and does not verify publication on X. Uninstalling the plugin removes its options and post metadata.
+The plugin stores optional API credentials and OAuth 2.0 user tokens, content settings, saved draft text, hashtags, manual or API publication status, dates and counts in the WordPress database. The plugin does not provide its own at-rest encryption for the credentials or tokens. Protect the database and backups. The manual confirmation records a user's assertion and does not verify publication on X. Uninstalling the plugin removes its options and post metadata.
